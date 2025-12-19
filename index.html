@@ -91,6 +91,14 @@
         }
         button.hint-btn:hover { border-color: var(--highlight-bg); color: var(--highlight-bg); }
 
+        /* 小号操作按钮 (编辑/删除) */
+        button.sm-btn {
+            padding: 4px 8px;
+            font-size: 0.8em;
+            margin-right: 5px;
+            margin-bottom: 0;
+        }
+
         select {
             padding: 10px;
             background: #333;
@@ -245,10 +253,23 @@
             color: white;
             min-width: 150px;
         }
+        
+        #tool-result-box {
+            margin-top: 15px;
+            padding: 15px;
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 4px;
+            display: none;
+        }
+        .api-loading { color: #888; font-style: italic; }
+        .result-block { margin-bottom: 8px; }
+        .result-label { color: #888; font-size: 0.8em; margin-right: 5px; }
+        .result-content { color: white; }
+        .result-sentence { font-style: italic; color: #bbb; }
 
         /* 词汇列表样式 */
         #word-list-section { display: none; }
-        
         .word-list-header {
             display: flex;
             justify-content: space-between;
@@ -257,7 +278,6 @@
             border-bottom: 1px solid #333;
             padding-bottom: 10px;
         }
-        
         .word-item {
             background: var(--card-bg);
             border-bottom: 1px solid #333;
@@ -265,33 +285,18 @@
             display: flex;
             flex-direction: column;
             gap: 5px;
-            cursor: pointer;
             transition: background 0.2s;
         }
         .word-item:hover { background: #333; }
-        
         .word-item-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            cursor: pointer;
         }
-        
-        .word-item-word {
-            font-size: 1.2em;
-            font-weight: bold;
-            color: var(--highlight-bg);
-        }
-        
-        .word-item-phonetic {
-            color: #888;
-            font-size: 0.9em;
-            margin-left: 10px;
-        }
-        
-        .word-item-meaning {
-            color: #ddd;
-        }
-
+        .word-item-word { font-size: 1.2em; font-weight: bold; color: var(--highlight-bg); }
+        .word-item-phonetic { color: #888; font-size: 0.9em; margin-left: 10px; }
+        .word-item-meaning { color: #ddd; }
         .word-item-details {
             display: none;
             margin-top: 10px;
@@ -302,6 +307,25 @@
             font-style: italic;
         }
         .word-item.expanded .word-item-details { display: block; }
+        .word-item-actions { margin-top: 10px; display: none; }
+        .word-item.expanded .word-item-actions { display: block; }
+
+        /* 备份管理样式 */
+        .backup-area {
+            border-top: 1px solid #333;
+            margin-top: 15px;
+            padding-top: 15px;
+        }
+
+        /* 魔鬼模式样式 */
+        .devil-mode-label {
+            display: block;
+            margin-bottom: 15px;
+            color: #ff6b6b;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .devil-mode-label input { margin-right: 10px; }
 
         @media (max-width: 600px) {
             h1 { font-size: 1.2rem; }
@@ -344,10 +368,15 @@
                 </select>
             </div>
             
-            <div class="mode-select" style="margin-bottom: 20px;">
+            <div class="mode-select" style="margin-bottom: 15px;">
                 <label><input type="radio" name="mode" value="random" checked> 完全随机 (Random)</label>
                 <label><input type="radio" name="mode" value="comprehensive"> 整体练习 (无放回)</label>
             </div>
+
+            <!-- 新增：魔鬼模式开关 -->
+            <label class="devil-mode-label">
+                <input type="checkbox" id="devil-mode-check"> 😈 魔鬼听写模式 (Audio Only)
+            </label>
 
             <div style="display: flex; gap: 10px;">
                 <button class="primary" style="flex:1" onclick="app.startQuiz()">🎯 开始训练</button>
@@ -356,9 +385,17 @@
         </div>
 
         <div class="card">
-            <h2>错题本概览</h2>
+            <h2>数据管理</h2>
             <p id="mistake-summary">暂无错题记录。</p>
-            <button id="clear-mistakes-btn" class="danger hidden" onclick="app.clearMistakes()" style="font-size: 0.8em; margin-top: 10px;">🗑️ 清空错题记录</button>
+            <button id="clear-mistakes-btn" class="danger hidden" onclick="app.clearMistakes()" style="font-size: 0.8em;">🗑️ 清空错题</button>
+            
+            <!-- 新增：备份与恢复 -->
+            <div class="backup-area">
+                <p style="color:#888; font-size:0.9em; margin-top:0;">防止数据丢失，请定期备份。</p>
+                <button onclick="app.exportData()" class="sm-btn">💾 导出备份</button>
+                <button onclick="document.getElementById('import-file').click()" class="sm-btn">📂 导入备份</button>
+                <input type="file" id="import-file" style="display:none" onchange="app.importData(this)">
+            </div>
         </div>
     </div>
 
@@ -391,12 +428,33 @@
             <button id="trans-toggle-btn" class="hidden" onclick="app.toggleTranslation()">显示/隐藏 译文</button>
         </div>
 
-        <!-- 学习工具箱 (去掉了翻译按钮) -->
+        <!-- 智能学习工具箱 -->
         <div class="toolbox-area">
-            <div class="toolbox-title">🛠️ 生词本工具箱 (录入陌生单词)</div>
+            <div class="toolbox-title">🛠️ 智能生词本 (自动抓取翻译与例句)</div>
             <div class="toolbox-controls">
-                <input type="text" id="tool-input" class="toolbox-input" placeholder="输入要添加的单词...">
-                <button onclick="app.toolAddCustom()" class="highlight-btn">➕ 录入生词本</button>
+                <input type="text" id="tool-input" class="toolbox-input" placeholder="输入单词 (如: nebula)">
+                <button onclick="app.toolSearchAndShow()" class="primary">🔍 智能查词</button>
+            </div>
+            
+            <div id="tool-result-box">
+                <div id="api-loading" class="api-loading hidden">正在连接权威词典库...</div>
+                <div id="api-result-content" class="hidden">
+                    <div class="result-block">
+                        <span class="result-label">单词:</span>
+                        <span id="res-word" class="result-content" style="font-weight:bold; color:var(--highlight-bg)"></span>
+                        <span id="res-phonetic" class="result-content" style="color:#888; font-size:0.9em; margin-left:10px;"></span>
+                        <span class="speaker-icon" style="width:24px;height:24px;line-height:24px;font-size:0.6em;" onclick="app.playAudio(document.getElementById('res-word').innerText)">🔊</span>
+                    </div>
+                    <div class="result-block">
+                        <span class="result-label">释义:</span>
+                        <span id="res-meaning" class="result-content"></span>
+                    </div>
+                    <div class="result-block">
+                        <span class="result-label">权威例句:</span>
+                        <div id="res-sentence" class="result-content result-sentence"></div>
+                    </div>
+                    <button onclick="app.toolConfirmAdd()" class="highlight-btn" style="width:100%; margin-top:10px;">➕ 确认加入生词本</button>
+                </div>
             </div>
         </div>
     </div>
@@ -425,6 +483,7 @@ class VocabularyApp {
         this.state = {
             currentMode: 'random',
             currentScope: 'all',
+            isDevilMode: false, // 魔鬼模式状态
             queue: [],
             currentIndex: 0,
             score: 0,
@@ -432,7 +491,8 @@ class VocabularyApp {
             highlighted: JSON.parse(localStorage.getItem('ielts_highlighted')) || [],
             seenWords: JSON.parse(localStorage.getItem('ielts_seen')) || [],
             customWords: JSON.parse(localStorage.getItem('ielts_custom_words')) || [],
-            currentQuestionType: 0
+            currentQuestionType: 0,
+            tempWordData: null
         };
         this.synth = window.speechSynthesis;
         
@@ -464,12 +524,57 @@ class VocabularyApp {
     }
 
     clearMistakes() {
-        if(confirm("确定要清空所有错题记录吗？这将无法恢复。")) {
+        if(confirm("确定要清空所有错题记录吗？")) {
             this.state.mistakes = {};
             localStorage.setItem('ielts_mistakes', JSON.stringify(this.state.mistakes));
             this.updateStats();
             alert("错题本已清空！");
         }
+    }
+
+    // --- 数据备份与恢复 (Point 1) ---
+    exportData() {
+        const data = {
+            mistakes: this.state.mistakes,
+            highlighted: this.state.highlighted,
+            seenWords: this.state.seenWords,
+            customWords: this.state.customWords,
+            date: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ielts_backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    importData(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (data.mistakes) this.state.mistakes = data.mistakes;
+                if (data.highlighted) this.state.highlighted = data.highlighted;
+                if (data.seenWords) this.state.seenWords = data.seenWords;
+                if (data.customWords) this.state.customWords = data.customWords;
+                
+                // Save to LS
+                localStorage.setItem('ielts_mistakes', JSON.stringify(this.state.mistakes));
+                localStorage.setItem('ielts_highlighted', JSON.stringify(this.state.highlighted));
+                localStorage.setItem('ielts_seen', JSON.stringify(this.state.seenWords));
+                localStorage.setItem('ielts_custom_words', JSON.stringify(this.state.customWords));
+                
+                this.updateStats();
+                alert("数据恢复成功！");
+            } catch (err) {
+                alert("文件格式错误，无法导入！");
+            }
+        };
+        reader.readAsText(file);
     }
 
     getPoolByScope(scope) {
@@ -490,14 +595,17 @@ class VocabularyApp {
     startQuiz() {
         const scope = document.getElementById('chapter-select').value;
         const mode = document.querySelector('input[name="mode"]:checked').value;
+        const devilMode = document.getElementById('devil-mode-check').checked;
+        
         this.state.currentScope = scope;
         this.state.currentMode = mode;
+        this.state.isDevilMode = devilMode; // 记录魔鬼模式状态
 
         let pool = this.getPoolByScope(scope);
 
         if (pool.length === 0) {
-            if (scope === 'mistakes') return alert("太棒了！错题本为空，请先去练习新章节吧。");
-            if (scope === 'custom') return alert("生词本为空。请在练习时使用底部的“录入生词本”功能添加单词。");
+            if (scope === 'mistakes') return alert("太棒了！错题本为空。");
+            if (scope === 'custom') return alert("生词本为空。");
             return alert("该章节数据暂未录入 data.js");
         }
 
@@ -539,6 +647,11 @@ class VocabularyApp {
             
             const itemTop = document.createElement('div');
             itemTop.className = 'word-item-top';
+            itemTop.onclick = () => {
+                this.playAudio(word.word);
+                item.classList.toggle('expanded');
+            };
+
             itemTop.innerHTML = `
                 <div>
                     <span class="word-item-word">${word.word}</span>
@@ -551,18 +664,60 @@ class VocabularyApp {
             itemDetails.className = 'word-item-details';
             itemDetails.innerHTML = `例句: ${word.sentence}<br>翻译: ${word.trans}`;
 
-            item.onclick = () => {
-                this.playAudio(word.word);
-                item.classList.toggle('expanded');
-            };
-
             item.appendChild(itemTop);
             item.appendChild(itemDetails);
+
+            // --- Point 6: 编辑与删除功能 (仅对生词本 Custom 有效) ---
+            if (word.chapter === 'Custom') {
+                const actions = document.createElement('div');
+                actions.className = 'word-item-actions';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'sm-btn primary';
+                editBtn.innerText = '✏️ 编辑';
+                editBtn.onclick = (e) => { e.stopPropagation(); this.editCustomWord(word.id); };
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'sm-btn danger';
+                delBtn.innerText = '🗑️ 删除';
+                delBtn.onclick = (e) => { e.stopPropagation(); this.deleteCustomWord(word.id); };
+
+                actions.appendChild(editBtn);
+                actions.appendChild(delBtn);
+                item.appendChild(actions);
+            }
+
             container.appendChild(item);
         });
 
         this.hideAllSections();
         document.getElementById('word-list-section').style.display = 'block';
+    }
+
+    // --- 生词本编辑与删除逻辑 ---
+    deleteCustomWord(id) {
+        if(!confirm("确定要删除这个生词吗？")) return;
+        this.state.customWords = this.state.customWords.filter(w => w.id !== id);
+        localStorage.setItem('ielts_custom_words', JSON.stringify(this.state.customWords));
+        this.updateStats();
+        this.showWordList(); // 刷新列表
+    }
+
+    editCustomWord(id) {
+        const word = this.state.customWords.find(w => w.id === id);
+        if (!word) return;
+
+        const newMeaning = prompt("修改释义:", word.meaning);
+        if (newMeaning !== null) word.meaning = newMeaning;
+
+        const newSentence = prompt("修改例句:", word.sentence);
+        if (newSentence !== null) word.sentence = newSentence;
+
+        const newTrans = prompt("修改例句翻译:", word.trans);
+        if (newTrans !== null) word.trans = newTrans;
+
+        localStorage.setItem('ielts_custom_words', JSON.stringify(this.state.customWords));
+        this.showWordList();
     }
 
     loadQuestion() {
@@ -571,7 +726,12 @@ class VocabularyApp {
         document.getElementById('progress-fill').style.width = `${progress}%`;
         document.getElementById('question-counter').innerText = `${this.state.currentIndex + 1} / ${this.state.queue.length}`;
         
-        this.state.currentQuestionType = Math.floor(Math.random() * 3); 
+        // --- Point 5: 魔鬼模式判断 ---
+        if (this.state.isDevilMode) {
+            this.state.currentQuestionType = 1; // 强制听力题
+        } else {
+            this.state.currentQuestionType = Math.floor(Math.random() * 3); 
+        }
 
         const qaContainer = document.getElementById('qa-container');
         const sentenceBuilder = document.getElementById('sentence-builder');
@@ -579,6 +739,7 @@ class VocabularyApp {
         const highlightBtn = document.getElementById('highlight-toggle');
         const feedbackEl = document.getElementById('feedback');
         
+        // 重置 UI
         qaContainer.innerHTML = '';
         sentenceBuilder.classList.add('hidden');
         transBtn.classList.add('hidden');
@@ -588,6 +749,7 @@ class VocabularyApp {
         document.getElementById('submit-btn').classList.remove('hidden');
         document.getElementById('next-btn').classList.add('hidden');
         document.getElementById('tool-input').value = ''; 
+        document.getElementById('tool-result-box').style.display = 'none';
 
         const oldHints = document.querySelectorAll('.meaning-hint');
         oldHints.forEach(el => el.remove());
@@ -599,6 +761,7 @@ class VocabularyApp {
         const hintBtnHTML = `<button class="hint-btn" onclick="app.toggleHint()" title="查看中文含义">👁️ 中文</button>`;
 
         if (this.state.currentQuestionType === 0) {
+            // 中译英
             qaContainer.innerHTML = `
                 <div class="question-word">
                     ${wordData.meaning}
@@ -609,20 +772,25 @@ class VocabularyApp {
             setTimeout(() => document.getElementById('answer-input').focus(), 100);
 
         } else if (this.state.currentQuestionType === 1) {
-            const hintHTML = `<div id="word-hint" class="meaning-hint">${wordData.meaning}</div>`;
-            qaContainer.innerHTML = `
+            // 听力题 (魔鬼模式下不显示 hintBtnHTML 和 hintHTML)
+            const showHints = !this.state.isDevilMode;
+            
+            const displayHTML = `
                 <div class="question-word">
-                    🎧 听音默写
+                    ${this.state.isDevilMode ? '<span style="color:#ff6b6b">😈</span>' : '🎧 听音默写'}
                     <span class="speaker-icon" onclick="app.playAudio()">🔊</span>
-                    ${hintBtnHTML}
+                    ${showHints ? hintBtnHTML : ''}
                 </div>
-                ${hintHTML}
+                ${showHints ? `<div id="word-hint" class="meaning-hint">${wordData.meaning}</div>` : ''}
                 <input type="text" id="answer-input" placeholder="听写单词" autocomplete="off">
             `;
+            
+            qaContainer.innerHTML = displayHTML;
             this.playAudio(wordData.word); 
             setTimeout(() => document.getElementById('answer-input').focus(), 100);
 
         } else if (this.state.currentQuestionType === 2) {
+            // 组句
             sentenceBuilder.classList.remove('hidden');
             document.getElementById('target-word-display').innerHTML = 
                 `${wordData.word} <span class="speaker-icon" style="width:30px;height:30px;line-height:30px;font-size:0.6em; vertical-align:middle;" onclick="app.playAudio('${wordData.word}')">🔊</span> ${hintBtnHTML}`;
@@ -662,7 +830,7 @@ class VocabularyApp {
         if (this.state.currentQuestionType === 0 || this.state.currentQuestionType === 1) {
             const input = document.getElementById('answer-input').value.trim().toLowerCase();
             if (input === wordData.word.toLowerCase()) isCorrect = true;
-            else feedbackEl.innerText = `错误！正确: ${wordData.word} (${wordData.phonetic})`;
+            else feedbackEl.innerText = `错误！正确: ${wordData.word} (${wordData.phonetic || ''})`;
         } else if (this.state.currentQuestionType === 2) {
             const userSentence = Array.from(document.getElementById('sentence-result-area').children).map(c=>c.innerText).join(' ');
             const originalClean = wordData.sentence.replace(/[.,!?;:]/g, '').trim();
@@ -730,10 +898,16 @@ class VocabularyApp {
         this.synth.cancel();
         let wordToSpeak = this.state.queue[this.state.currentIndex].word;
         if (typeof text === 'string') wordToSpeak = text;
-        const utterance = new SpeechSynthesisUtterance(wordToSpeak);
-        utterance.lang = 'en-GB'; 
-        utterance.rate = 0.9;
-        this.synth.speak(utterance);
+        
+        const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(wordToSpeak)}&type=1`;
+        const audio = new Audio(audioUrl);
+        audio.play().catch(e => {
+            console.log("Online audio failed, using local:", e);
+            const utterance = new SpeechSynthesisUtterance(wordToSpeak);
+            utterance.lang = 'en-GB'; 
+            utterance.rate = 0.9;
+            this.synth.speak(utterance);
+        });
     }
 
     toggleTranslation() {
@@ -764,47 +938,93 @@ class VocabularyApp {
         return newArray;
     }
 
-    toolAddCustom() {
+    async toolSearchAndShow() {
         const inputVal = document.getElementById('tool-input').value.trim();
-        if (!inputVal) return alert("请输入要添加的单词！");
+        if (!inputVal) return alert("请输入要查询的单词！");
 
         const exists = this.state.customWords.find(w => w.word.toLowerCase() === inputVal.toLowerCase());
         if (exists) return alert("该单词已在您的生词本中！");
 
-        let newWordData = VOCAB_DATABASE.find(w => w.word.toLowerCase() === inputVal.toLowerCase());
-
-        if (newWordData) {
-            newWordData = { ...newWordData, chapter: "Custom" };
-            alert(`已找到 "${inputVal}" 的完整数据并加入生词本！`);
-        } else {
-            const userMeaning = prompt(`生词库中未找到 "${inputVal}"。\n请输入该单词的中文释义：`);
-            if (!userMeaning) return;
-
-            let contextSentence = "Added from custom input.";
-            let contextTrans = "用户录入生词。";
-            
-            if (this.state.queue.length > 0 && this.state.queue[this.state.currentIndex]) {
-                const currentQ = this.state.queue[this.state.currentIndex];
-                contextSentence = currentQ.sentence;
-                contextTrans = `(原句来自 ${currentQ.word}): ` + currentQ.trans;
-            }
-
-            newWordData = {
-                id: Date.now(),
-                word: inputVal,
-                meaning: userMeaning,
-                chapter: "Custom",
-                sentence: contextSentence,
-                trans: contextTrans,
-                phonetic: ""
-            };
-            alert(`"${inputVal}" 已加入生词本！`);
+        let localData = VOCAB_DATABASE.find(w => w.word.toLowerCase() === inputVal.toLowerCase());
+        if (localData) {
+            this.state.tempWordData = { ...localData, chapter: "Custom" };
+            this.renderToolResult(this.state.tempWordData);
+            return;
         }
 
-        this.state.customWords.push(newWordData);
+        document.getElementById('tool-result-box').style.display = 'block';
+        document.getElementById('api-loading').classList.remove('hidden');
+        document.getElementById('api-result-content').classList.add('hidden');
+
+        try {
+            // 双API请求：Free Dictionary (英文数据) + MyMemory (中文翻译)
+            const [dictResponse, transResponse] = await Promise.all([
+                fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${inputVal}`).then(r => r.json()).catch(() => null),
+                fetch(`https://api.mymemory.translated.net/get?q=${inputVal}&langpair=en|zh`).then(r => r.json()).catch(() => null)
+            ]);
+
+            let meaning = "暂无释义";
+            let phonetic = "";
+            let sentence = "No example available.";
+
+            if (transResponse && transResponse.responseData) {
+                meaning = transResponse.responseData.translatedText;
+            }
+
+            if (dictResponse && Array.isArray(dictResponse)) {
+                const entry = dictResponse[0];
+                if (entry.phonetic) phonetic = entry.phonetic;
+                if (entry.meanings) {
+                    for (let m of entry.meanings) {
+                        for (let d of m.definitions) {
+                            if (d.example) {
+                                sentence = d.example;
+                                break;
+                            }
+                        }
+                        if (sentence !== "No example available.") break;
+                    }
+                }
+            }
+
+            this.state.tempWordData = {
+                id: Date.now(),
+                word: inputVal,
+                meaning: meaning,
+                chapter: "Custom",
+                sentence: sentence,
+                trans: "（自动抓取例句）", 
+                phonetic: phonetic
+            };
+
+            this.renderToolResult(this.state.tempWordData);
+
+        } catch (error) {
+            console.error(error);
+            alert("网络连接失败，无法获取权威数据。");
+            document.getElementById('tool-result-box').style.display = 'none';
+        } finally {
+            document.getElementById('api-loading').classList.add('hidden');
+        }
+    }
+
+    renderToolResult(data) {
+        document.getElementById('api-result-content').classList.remove('hidden');
+        document.getElementById('res-word').innerText = data.word;
+        document.getElementById('res-phonetic').innerText = data.phonetic || '';
+        document.getElementById('res-meaning').innerText = data.meaning;
+        document.getElementById('res-sentence').innerText = data.sentence;
+    }
+
+    toolConfirmAdd() {
+        if (!this.state.tempWordData) return;
+        this.state.customWords.push(this.state.tempWordData);
         localStorage.setItem('ielts_custom_words', JSON.stringify(this.state.customWords));
         this.updateStats();
+        alert(`成功！"${this.state.tempWordData.word}" 已加入生词本。`);
         document.getElementById('tool-input').value = '';
+        document.getElementById('tool-result-box').style.display = 'none';
+        this.state.tempWordData = null;
     }
 }
 const app = new VocabularyApp();
@@ -812,7 +1032,7 @@ document.addEventListener('keydown', (e) => {
     if (document.getElementById('quiz-section').style.display === 'block') {
         if (e.key === 'Enter') {
             if (document.activeElement === document.getElementById('tool-input')) {
-                app.toolAddCustom();
+                app.toolSearchAndShow();
                 return;
             }
             const submitBtn = document.getElementById('submit-btn');
