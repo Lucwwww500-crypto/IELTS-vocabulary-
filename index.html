@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Vocabulary Master | 雅思词汇真经</title>
+    <!-- 引入外部数据文件 -->
+    <script src="data.js"></script>
+    <style>
+        :root {
+            --bg-color: #191919;
+            --text-color: #FCFCFC;
+            --highlight-bg: #FFE100;
+            --highlight-text: #000000;
+            --card-bg: #2A2A2A;
+            --accent-color: #4A90E2;
+            --success: #00C853;
+            --error: #FF5252;
+            --border-color: #444;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        header {
+            border-bottom: 1px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 { margin: 0; font-weight: 300; letter-spacing: 1px; font-size: 1.5rem; }
+        .stats { font-size: 0.8em; color: #888; margin-top: 5px; }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        button {
+            background: #333;
+            color: var(--text-color);
+            border: 1px solid #555;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+            font-size: 14px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        button:hover { background: #444; border-color: #777; }
+        button.primary { background: var(--highlight-bg); color: var(--highlight-text); border: none; font-weight: bold; }
+        
+        button.danger { border-color: var(--error); color: var(--error); }
+        button.danger:hover { background: var(--error); color: white; }
+        
+        button.highlight-btn { border-color: var(--highlight-bg); color: var(--highlight-bg); }
+        button.highlight-btn.active { background: var(--highlight-bg); color: var(--highlight-text); }
+
+        button.hint-btn {
+            background: transparent;
+            border: 1px solid #555;
+            color: #888;
+            padding: 4px 10px;
+            font-size: 0.8em;
+            border-radius: 15px;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        button.hint-btn:hover { border-color: var(--highlight-bg); color: var(--highlight-bg); }
+
+        select {
+            padding: 10px;
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+            width: 100%;
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        .word-highlighted {
+            background-color: var(--highlight-bg);
+            color: var(--highlight-text) !important;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .speaker-icon {
+            cursor: pointer;
+            display: inline-block;
+            margin-left: 10px;
+            font-size: 0.8em;
+            color: var(--highlight-bg);
+            transition: transform 0.2s;
+            vertical-align: middle;
+            border: 1px solid #444;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            line-height: 40px;
+            text-align: center;
+            background: #222;
+            user-select: none;
+        }
+        .speaker-icon:hover { transform: scale(1.1); background: #333; color: white; }
+        .speaker-icon:active { transform: scale(0.95); }
+
+        #quiz-section { display: none; }
+        
+        .question-box { text-align: center; padding: 30px 0; }
+        .question-word { font-size: 2.2em; margin-bottom: 10px; display: block; line-height: 1.4; }
+
+        .meaning-hint {
+            display: none;
+            color: #aaa;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        .meaning-hint.show { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        input[type="text"] {
+            background: #111;
+            border: 1px solid #444;
+            color: white;
+            padding: 12px;
+            font-size: 1.1em;
+            width: 80%;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .sentence-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin: 20px 0;
+            min-height: 60px;
+            border: 1px dashed #444;
+            padding: 15px;
+            border-radius: 4px;
+            align-content: center;
+        }
+        
+        .word-chip {
+            background: #444;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.95em;
+            border: 1px solid #555;
+        }
+        .word-chip:hover { background: #555; border-color: #888; }
+        
+        .feedback { margin-top: 20px; font-size: 1.1em; min-height: 24px; font-weight: bold; }
+        .correct { color: var(--success); }
+        .wrong { color: var(--error); }
+
+        .sentence-translation {
+            margin-top: 15px;
+            color: #888;
+            font-size: 0.95em;
+            font-style: italic;
+            display: none;
+            background: #222;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .sentence-translation.show { display: block; }
+
+        .progress-bar {
+            height: 4px;
+            background: #333;
+            width: 100%;
+            margin-bottom: 20px;
+            border-radius: 2px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--highlight-bg);
+            width: 0%;
+            transition: width 0.3s;
+            border-radius: 2px;
+        }
+
+        .mode-select label { margin-right: 15px; cursor: pointer; display: inline-block; margin-bottom: 10px; }
+        .hidden { display: none !important; }
+
+        /* 工具箱样式 */
+        .toolbox-area {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+            text-align: left;
+        }
+        .toolbox-title {
+            font-size: 0.9em;
+            color: #888;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .toolbox-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .toolbox-input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            background: #222;
+            color: white;
+            min-width: 150px;
+        }
+
+        /* 词汇列表样式 */
+        #word-list-section { display: none; }
+        
+        .word-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+        
+        .word-item {
+            background: var(--card-bg);
+            border-bottom: 1px solid #333;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .word-item:hover { background: #333; }
+        
+        .word-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .word-item-word {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: var(--highlight-bg);
+        }
+        
+        .word-item-phonetic {
+            color: #888;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+        
+        .word-item-meaning {
+            color: #ddd;
+        }
+
+        .word-item-details {
+            display: none;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #444;
+            color: #aaa;
+            font-size: 0.9em;
+            font-style: italic;
+        }
+        .word-item.expanded .word-item-details { display: block; }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.2rem; }
+            .question-word { font-size: 1.8em; }
+            input[type="text"] { width: 95%; }
+            .sentence-container { padding: 10px; }
+            .word-chip { padding: 6px 10px; font-size: 0.9em; }
+            .toolbox-controls { flex-direction: column; }
+            .toolbox-input { width: 100%; box-sizing: border-box; }
+            .toolbox-controls button { width: 100%; margin-right: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>IELTS VOCAB TRUTH</h1>
+            <div class="stats" id="global-stats">加载中...</div>
+        </div>
+        <button onclick="app.showDashboard()">返回首页</button>
+    </header>
+
+    <!-- Dashboard -->
+    <div id="dashboard">
+        <div class="card">
+            <h2 style="margin-top:0;">选择课程</h2>
+            <div style="margin-bottom: 15px;">
+                <label>选择章节 / 模式：</label>
+                <select id="chapter-select">
+                    <option value="all">全书汇总 (All Chapters)</option>
+                    <option value="mistakes">错题本 (Mistakes)</option>
+                    <option value="custom" style="color: var(--highlight-bg);">Chapter 🟢 我的生词本 (Custom)</option>
+                    <option disabled>--- 专项训练 ---</option>
+                    <option value="Chapter 1">Chapter 1 自然地理</option>
+                    <option value="Chapter 2">Chapter 2 动植物</option>
+                    <option value="Chapter 3">Chapter 3 生物与动物</option>
+                    <option value="Chapter 4">Chapter 4 宇宙与物理</option>
+                </select>
+            </div>
+            
+            <div class="mode-select" style="margin-bottom: 20px;">
+                <label><input type="radio" name="mode" value="random" checked> 完全随机 (Random)</label>
+                <label><input type="radio" name="mode" value="comprehensive"> 整体练习 (无放回)</label>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button class="primary" style="flex:1" onclick="app.startQuiz()">🎯 开始训练</button>
+                <button class="highlight-btn" style="flex:1" onclick="app.showWordList()">📚 查看词表</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>错题本概览</h2>
+            <p id="mistake-summary">暂无错题记录。</p>
+            <button id="clear-mistakes-btn" class="danger hidden" onclick="app.clearMistakes()" style="font-size: 0.8em; margin-top: 10px;">🗑️ 清空错题记录</button>
+        </div>
+    </div>
+
+    <!-- Quiz Section -->
+    <div id="quiz-section">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span id="question-counter">1 / 30</span>
+            <button id="highlight-toggle" class="highlight-btn" onclick="app.toggleHighlight()">★ 重点标注</button>
+        </div>
+
+        <div class="question-box">
+            <div id="qa-container"></div>
+            
+            <div id="sentence-builder" class="hidden">
+                <p style="color:#aaa; font-size: 0.9em; margin-bottom:5px;">请点击下方单词，组成正确的句子 (包含: <span id="target-word-display" style="color:var(--highlight-bg)"></span>)</p>
+                <div id="sentence-pool" class="sentence-container" style="border:none; min-height:auto;"></div>
+                <div style="margin: 5px 0; font-size:0.9em; color:#666;">构建结果：</div>
+                <div id="sentence-result-area" class="sentence-container"></div>
+            </div>
+
+            <div class="feedback" id="feedback"></div>
+            <div class="sentence-translation" id="sentence-trans-display"></div>
+        </div>
+
+        <div style="text-align: center;">
+            <button class="primary" id="submit-btn" onclick="app.submitAnswer()">提交 (Submit)</button>
+            <button id="next-btn" class="hidden" onclick="app.nextQuestion()">下一题 (Next)</button>
+            <button id="trans-toggle-btn" class="hidden" onclick="app.toggleTranslation()">显示/隐藏 译文</button>
+        </div>
+
+        <!-- 学习工具箱 (去掉了翻译按钮) -->
+        <div class="toolbox-area">
+            <div class="toolbox-title">🛠️ 生词本工具箱 (录入陌生单词)</div>
+            <div class="toolbox-controls">
+                <input type="text" id="tool-input" class="toolbox-input" placeholder="输入要添加的单词...">
+                <button onclick="app.toolAddCustom()" class="highlight-btn">➕ 录入生词本</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Word List Section -->
+    <div id="word-list-section">
+        <div class="word-list-header">
+            <h2 id="word-list-title" style="margin:0;">词汇表</h2>
+            <button onclick="app.showDashboard()">返回首页</button>
+        </div>
+        <p style="color:#888; font-size:0.9em;">提示：点击列表项可听发音并展开例句。</p>
+        <div id="word-list-container"></div>
+    </div>
+
+    <!-- Result Section -->
+    <div id="result-section" class="hidden card">
+        <h2>练习结束</h2>
+        <p>本次得分：<span id="score-display" style="color: var(--highlight-bg); font-weight: bold; font-size: 1.5em;"></span></p>
+        <button class="primary" onclick="app.showDashboard()">返回首页</button>
+    </div>
+</div>
+
+<script>
+class VocabularyApp {
+    constructor() {
+        this.state = {
+            currentMode: 'random',
+            currentScope: 'all',
+            queue: [],
+            currentIndex: 0,
+            score: 0,
+            mistakes: JSON.parse(localStorage.getItem('ielts_mistakes')) || {},
+            highlighted: JSON.parse(localStorage.getItem('ielts_highlighted')) || [],
+            seenWords: JSON.parse(localStorage.getItem('ielts_seen')) || [],
+            customWords: JSON.parse(localStorage.getItem('ielts_custom_words')) || [],
+            currentQuestionType: 0
+        };
+        this.synth = window.speechSynthesis;
+        
+        if (typeof VOCAB_DATABASE === 'undefined') {
+            alert('错误：无法加载 data.js。请确保 index.html 和 data.js 在同一个文件夹内。');
+        } else {
+            this.init();
+        }
+    }
+
+    init() { this.updateStats(); }
+
+    updateStats() {
+        const totalMistakes = Object.values(this.state.mistakes).reduce((a,b)=>a+b, 0);
+        document.getElementById('global-stats').innerText = 
+            `高亮: ${this.state.highlighted.length} | 错题: ${totalMistakes} | 生词本: ${this.state.customWords.length}`;
+        
+        const mistakeLen = Object.keys(this.state.mistakes).length;
+        const mistakeSummary = document.getElementById('mistake-summary');
+        const clearBtn = document.getElementById('clear-mistakes-btn');
+        
+        if (mistakeLen > 0) {
+            mistakeSummary.innerText = `共有 ${mistakeLen} 个单词曾出现错误。`;
+            clearBtn.classList.remove('hidden');
+        } else {
+            mistakeSummary.innerText = "暂无错题记录，继续保持！";
+            clearBtn.classList.add('hidden');
+        }
+    }
+
+    clearMistakes() {
+        if(confirm("确定要清空所有错题记录吗？这将无法恢复。")) {
+            this.state.mistakes = {};
+            localStorage.setItem('ielts_mistakes', JSON.stringify(this.state.mistakes));
+            this.updateStats();
+            alert("错题本已清空！");
+        }
+    }
+
+    getPoolByScope(scope) {
+        let pool = [];
+        if (scope === 'mistakes') {
+            const mistakeIds = Object.keys(this.state.mistakes).map(Number);
+            pool = VOCAB_DATABASE.filter(w => mistakeIds.includes(w.id));
+        } else if (scope === 'custom') {
+            pool = this.state.customWords;
+        } else if (scope === 'all') {
+            pool = VOCAB_DATABASE;
+        } else {
+            pool = VOCAB_DATABASE.filter(w => w.chapter === scope);
+        }
+        return pool;
+    }
+
+    startQuiz() {
+        const scope = document.getElementById('chapter-select').value;
+        const mode = document.querySelector('input[name="mode"]:checked').value;
+        this.state.currentScope = scope;
+        this.state.currentMode = mode;
+
+        let pool = this.getPoolByScope(scope);
+
+        if (pool.length === 0) {
+            if (scope === 'mistakes') return alert("太棒了！错题本为空，请先去练习新章节吧。");
+            if (scope === 'custom') return alert("生词本为空。请在练习时使用底部的“录入生词本”功能添加单词。");
+            return alert("该章节数据暂未录入 data.js");
+        }
+
+        if (mode === 'comprehensive' && scope !== 'mistakes' && scope !== 'custom') {
+            pool = pool.filter(w => !this.state.seenWords.includes(w.id));
+            if (pool.length === 0) {
+                if(confirm("该范围所有单词已练完！是否重置进度？")) {
+                    alert("请复习错题，或者选择完全随机模式进行巩固。");
+                    return; 
+                } else return;
+            }
+        }
+
+        pool = this.shuffle(pool).slice(0, 30);
+        this.state.queue = pool;
+        this.state.currentIndex = 0;
+        this.state.score = 0;
+
+        this.hideAllSections();
+        document.getElementById('quiz-section').style.display = 'block';
+        this.loadQuestion();
+    }
+
+    showWordList() {
+        const scope = document.getElementById('chapter-select').value;
+        const pool = this.getPoolByScope(scope);
+        
+        if (pool.length === 0) return alert("当前选择的范围没有单词数据。");
+
+        const selText = document.getElementById('chapter-select').options[document.getElementById('chapter-select').selectedIndex].text;
+        document.getElementById('word-list-title').innerText = selText;
+
+        const container = document.getElementById('word-list-container');
+        container.innerHTML = '';
+
+        pool.forEach(word => {
+            const item = document.createElement('div');
+            item.className = 'word-item';
+            
+            const itemTop = document.createElement('div');
+            itemTop.className = 'word-item-top';
+            itemTop.innerHTML = `
+                <div>
+                    <span class="word-item-word">${word.word}</span>
+                    <span class="word-item-phonetic">${word.phonetic || ''}</span>
+                </div>
+                <div class="word-item-meaning">${word.meaning}</div>
+            `;
+
+            const itemDetails = document.createElement('div');
+            itemDetails.className = 'word-item-details';
+            itemDetails.innerHTML = `例句: ${word.sentence}<br>翻译: ${word.trans}`;
+
+            item.onclick = () => {
+                this.playAudio(word.word);
+                item.classList.toggle('expanded');
+            };
+
+            item.appendChild(itemTop);
+            item.appendChild(itemDetails);
+            container.appendChild(item);
+        });
+
+        this.hideAllSections();
+        document.getElementById('word-list-section').style.display = 'block';
+    }
+
+    loadQuestion() {
+        const wordData = this.state.queue[this.state.currentIndex];
+        const progress = ((this.state.currentIndex) / this.state.queue.length) * 100;
+        document.getElementById('progress-fill').style.width = `${progress}%`;
+        document.getElementById('question-counter').innerText = `${this.state.currentIndex + 1} / ${this.state.queue.length}`;
+        
+        this.state.currentQuestionType = Math.floor(Math.random() * 3); 
+
+        const qaContainer = document.getElementById('qa-container');
+        const sentenceBuilder = document.getElementById('sentence-builder');
+        const transBtn = document.getElementById('trans-toggle-btn');
+        const highlightBtn = document.getElementById('highlight-toggle');
+        const feedbackEl = document.getElementById('feedback');
+        
+        qaContainer.innerHTML = '';
+        sentenceBuilder.classList.add('hidden');
+        transBtn.classList.add('hidden');
+        feedbackEl.innerText = '';
+        feedbackEl.className = 'feedback';
+        document.getElementById('sentence-trans-display').classList.remove('show');
+        document.getElementById('submit-btn').classList.remove('hidden');
+        document.getElementById('next-btn').classList.add('hidden');
+        document.getElementById('tool-input').value = ''; 
+
+        const oldHints = document.querySelectorAll('.meaning-hint');
+        oldHints.forEach(el => el.remove());
+
+        const isHighlighted = this.state.highlighted.includes(wordData.id);
+        highlightBtn.classList.toggle('active', isHighlighted);
+        highlightBtn.innerText = isHighlighted ? "★ 已标注" : "☆ 标注";
+
+        const hintBtnHTML = `<button class="hint-btn" onclick="app.toggleHint()" title="查看中文含义">👁️ 中文</button>`;
+
+        if (this.state.currentQuestionType === 0) {
+            qaContainer.innerHTML = `
+                <div class="question-word">
+                    ${wordData.meaning}
+                    <span class="speaker-icon" onclick="app.playAudio()" title="听发音提示">🔊</span>
+                </div>
+                <input type="text" id="answer-input" placeholder="输入英文单词" autocomplete="off">
+            `;
+            setTimeout(() => document.getElementById('answer-input').focus(), 100);
+
+        } else if (this.state.currentQuestionType === 1) {
+            const hintHTML = `<div id="word-hint" class="meaning-hint">${wordData.meaning}</div>`;
+            qaContainer.innerHTML = `
+                <div class="question-word">
+                    🎧 听音默写
+                    <span class="speaker-icon" onclick="app.playAudio()">🔊</span>
+                    ${hintBtnHTML}
+                </div>
+                ${hintHTML}
+                <input type="text" id="answer-input" placeholder="听写单词" autocomplete="off">
+            `;
+            this.playAudio(wordData.word); 
+            setTimeout(() => document.getElementById('answer-input').focus(), 100);
+
+        } else if (this.state.currentQuestionType === 2) {
+            sentenceBuilder.classList.remove('hidden');
+            document.getElementById('target-word-display').innerHTML = 
+                `${wordData.word} <span class="speaker-icon" style="width:30px;height:30px;line-height:30px;font-size:0.6em; vertical-align:middle;" onclick="app.playAudio('${wordData.word}')">🔊</span> ${hintBtnHTML}`;
+            
+            const hintDiv = document.createElement('div');
+            hintDiv.id = 'word-hint';
+            hintDiv.className = 'meaning-hint';
+            hintDiv.style.textAlign = 'center';
+            hintDiv.innerText = wordData.meaning;
+            sentenceBuilder.insertBefore(hintDiv, document.getElementById('sentence-pool'));
+
+            transBtn.classList.remove('hidden');
+            document.getElementById('sentence-trans-display').innerText = wordData.trans;
+            
+            const cleanSentence = wordData.sentence.replace(/[.,!?;:]/g, ''); 
+            const words = this.shuffle(cleanSentence.split(' '));
+            const poolEl = document.getElementById('sentence-pool');
+            const resultEl = document.getElementById('sentence-result-area');
+            poolEl.innerHTML = ''; resultEl.innerHTML = '';
+
+            words.forEach(w => {
+                const chip = document.createElement('div');
+                chip.className = 'word-chip';
+                chip.innerText = w;
+                chip.onclick = () => resultEl.appendChild(chip);
+                poolEl.appendChild(chip);
+            });
+            resultEl.onclick = (e) => { if(e.target.classList.contains('word-chip')) poolEl.appendChild(e.target); }
+        }
+    }
+
+    submitAnswer() {
+        const wordData = this.state.queue[this.state.currentIndex];
+        const feedbackEl = document.getElementById('feedback');
+        let isCorrect = false;
+
+        if (this.state.currentQuestionType === 0 || this.state.currentQuestionType === 1) {
+            const input = document.getElementById('answer-input').value.trim().toLowerCase();
+            if (input === wordData.word.toLowerCase()) isCorrect = true;
+            else feedbackEl.innerText = `错误！正确: ${wordData.word} (${wordData.phonetic})`;
+        } else if (this.state.currentQuestionType === 2) {
+            const userSentence = Array.from(document.getElementById('sentence-result-area').children).map(c=>c.innerText).join(' ');
+            const originalClean = wordData.sentence.replace(/[.,!?;:]/g, '').trim();
+            if (userSentence === originalClean) isCorrect = true;
+            else feedbackEl.innerText = `顺序不对。参考: ${wordData.sentence}`;
+        }
+
+        const qaWordDisplay = document.querySelector('.question-word');
+        if (isCorrect) {
+            feedbackEl.className = 'feedback correct';
+            feedbackEl.innerText = "Correct!";
+            this.state.score++;
+            if(qaWordDisplay && this.state.highlighted.includes(wordData.id)) qaWordDisplay.classList.add('word-highlighted');
+            if(this.state.currentQuestionType !== 1) this.playAudio(wordData.word);
+        } else {
+            feedbackEl.className = 'feedback wrong';
+            this.state.mistakes[wordData.id] = (this.state.mistakes[wordData.id] || 0) + 1;
+            localStorage.setItem('ielts_mistakes', JSON.stringify(this.state.mistakes));
+        }
+
+        if (!this.state.seenWords.includes(wordData.id)) {
+            this.state.seenWords.push(wordData.id);
+            localStorage.setItem('ielts_seen', JSON.stringify(this.state.seenWords));
+        }
+
+        document.getElementById('submit-btn').classList.add('hidden');
+        document.getElementById('next-btn').classList.remove('hidden');
+        
+        const hintEl = document.getElementById('word-hint');
+        if(hintEl) hintEl.classList.add('show');
+    }
+
+    nextQuestion() {
+        this.state.currentIndex++;
+        if (this.state.currentIndex < this.state.queue.length) this.loadQuestion();
+        else this.finishQuiz();
+    }
+
+    finishQuiz() {
+        this.hideAllSections();
+        document.getElementById('result-section').classList.remove('hidden');
+        document.getElementById('score-display').innerText = `${this.state.score} / ${this.state.queue.length}`;
+        this.updateStats();
+    }
+
+    toggleHighlight() {
+        const wordId = this.state.queue[this.state.currentIndex].id;
+        const index = this.state.highlighted.indexOf(wordId);
+        if (index === -1) this.state.highlighted.push(wordId);
+        else this.state.highlighted.splice(index, 1);
+        localStorage.setItem('ielts_highlighted', JSON.stringify(this.state.highlighted));
+        this.updateStats();
+        const btn = document.getElementById('highlight-toggle');
+        const isActive = this.state.highlighted.includes(wordId);
+        btn.classList.toggle('active', isActive);
+        btn.innerText = isActive ? "★ 已标注" : "☆ 标注";
+    }
+
+    toggleHint() {
+        const el = document.getElementById('word-hint');
+        if(el) el.classList.toggle('show');
+    }
+
+    playAudio(text) {
+        this.synth.cancel();
+        let wordToSpeak = this.state.queue[this.state.currentIndex].word;
+        if (typeof text === 'string') wordToSpeak = text;
+        const utterance = new SpeechSynthesisUtterance(wordToSpeak);
+        utterance.lang = 'en-GB'; 
+        utterance.rate = 0.9;
+        this.synth.speak(utterance);
+    }
+
+    toggleTranslation() {
+        document.getElementById('sentence-trans-display').classList.toggle('show');
+    }
+
+    hideAllSections() {
+        document.getElementById('dashboard').style.display = 'none';
+        document.getElementById('quiz-section').style.display = 'none';
+        document.getElementById('result-section').classList.add('hidden');
+        document.getElementById('word-list-section').style.display = 'none';
+    }
+
+    showDashboard() {
+        this.hideAllSections();
+        document.getElementById('dashboard').style.display = 'block';
+        this.updateStats();
+    }
+
+    shuffle(array) {
+        let currentIndex = array.length, randomIndex;
+        const newArray = [...array];
+        while (currentIndex != 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [newArray[currentIndex], newArray[randomIndex]] = [newArray[randomIndex], newArray[currentIndex]];
+        }
+        return newArray;
+    }
+
+    toolAddCustom() {
+        const inputVal = document.getElementById('tool-input').value.trim();
+        if (!inputVal) return alert("请输入要添加的单词！");
+
+        const exists = this.state.customWords.find(w => w.word.toLowerCase() === inputVal.toLowerCase());
+        if (exists) return alert("该单词已在您的生词本中！");
+
+        let newWordData = VOCAB_DATABASE.find(w => w.word.toLowerCase() === inputVal.toLowerCase());
+
+        if (newWordData) {
+            newWordData = { ...newWordData, chapter: "Custom" };
+            alert(`已找到 "${inputVal}" 的完整数据并加入生词本！`);
+        } else {
+            const userMeaning = prompt(`生词库中未找到 "${inputVal}"。\n请输入该单词的中文释义：`);
+            if (!userMeaning) return;
+
+            let contextSentence = "Added from custom input.";
+            let contextTrans = "用户录入生词。";
+            
+            if (this.state.queue.length > 0 && this.state.queue[this.state.currentIndex]) {
+                const currentQ = this.state.queue[this.state.currentIndex];
+                contextSentence = currentQ.sentence;
+                contextTrans = `(原句来自 ${currentQ.word}): ` + currentQ.trans;
+            }
+
+            newWordData = {
+                id: Date.now(),
+                word: inputVal,
+                meaning: userMeaning,
+                chapter: "Custom",
+                sentence: contextSentence,
+                trans: contextTrans,
+                phonetic: ""
+            };
+            alert(`"${inputVal}" 已加入生词本！`);
+        }
+
+        this.state.customWords.push(newWordData);
+        localStorage.setItem('ielts_custom_words', JSON.stringify(this.state.customWords));
+        this.updateStats();
+        document.getElementById('tool-input').value = '';
+    }
+}
+const app = new VocabularyApp();
+document.addEventListener('keydown', (e) => {
+    if (document.getElementById('quiz-section').style.display === 'block') {
+        if (e.key === 'Enter') {
+            if (document.activeElement === document.getElementById('tool-input')) {
+                app.toolAddCustom();
+                return;
+            }
+            const submitBtn = document.getElementById('submit-btn');
+            const nextBtn = document.getElementById('next-btn');
+            if (!submitBtn.classList.contains('hidden')) submitBtn.click();
+            else if (!nextBtn.classList.contains('hidden')) nextBtn.click();
+        }
+    }
+});
+</script>
+</body>
+</html>
